@@ -7,10 +7,10 @@ export BASENAME=tn5250
 export DESCRIPTION="tn5250 emulates a 5250 terminal or printer over telnet, for connecting to IBM iSeries and AS/400 computers running i5/OS and OS/400. It runs on any Unix or Windows system."
 export CATEGORY=communication
 export TYPE=library,application
-export VERSION=0.17.4
-export VERSIONDATE=20160127
-#export VERSION=0.18.0
-#export VERSIONDATE=20261204
+#export VERSION=0.17.4
+#export VERSIONDATE=20160127
+export VERSION=0.18.0
+export VERSIONDATE=20261204
 wl-showstatus --package-version
 export DEPENDENCIES=openssl
 export OPTIONALDEPENDENCIES=
@@ -49,8 +49,6 @@ static void vsyslog (int priority, const char *format, va_list ap) {}
 EOF
 # fix missing getpwnam/setuid in lp5250d/lp5250d.c
 patch -ulbf lp5250d/lp5250d.c << EOF
---- lp5250d/lp5250d.c  2008-11-21 09:12:21.000000000 +0100
-+++ lp5250d/lp5250d.c  2016-01-27 22:14:18.377962700 +0100
 @@ -271,2 +271,7 @@
  {
 +#ifdef _WIN32
@@ -66,6 +64,8 @@ patch -ulbf lp5250d/lp5250d.c << EOF
 EOF
 # fix use of deprecated SSLv2_client_method/SSLv3_client_method in lib5250/sslstream.c
 sed -i.bak -e "s/SSLv[23]_client_method/TLS_client_method/" lib5250/sslstream.c
+# fix type issue (version >= 0.18.0)
+sed -i.bak2 -e "s/int\( ioctlarg\)/unsigned long\1/" lib5250/sslstream.c lib5250/telnetstr.c
 wl-showstatus configure &&
  # fix building DLLs on 64-bit
  if ( echo $RUNPLATFORM | grep -q x86_64 ); then
@@ -74,9 +74,9 @@ wl-showstatus configure &&
  # avoid obsolete CRYPTO_num_locks/SSL_library_init when detecting openssl 1.1.0 or higher
  sed -i.bak -e "s?return \(CRYPTO_num_locks\|SSL_library_init\) ();?//&?" configure &&
  #./configure --prefix=$INSTALLPREFIX --build=$BUILDPLATFORM --host=$RUNPLATFORM CFLAGS="-I$PWD/winfix" LDFLAGS="-Wl,--as-needed -lws2_32" &&
- ./configure --prefix=$INSTALLPREFIX --build=$BUILDPLATFORM --host=$RUNPLATFORM CFLAGS="-I$PWD/winfix $(if ${CC:-gcc} --help -v 2>/dev/null | grep -q "\-Wimplicit-int"; then echo "-Wno-error=implicit-int"; fi)" LDFLAGS="-Wl,--as-needed -lws2_32" &&
+ #./configure --prefix=$INSTALLPREFIX --build=$BUILDPLATFORM --host=$RUNPLATFORM CFLAGS="-I$PWD/winfix $(if ${CC:-gcc} --help -v 2>/dev/null | grep -q "\-Wimplicit-int"; then echo "-Wno-error=implicit-int"; fi)" LDFLAGS="-Wl,--as-needed -lws2_32" &&
  #./configure --prefix=$INSTALLPREFIX --build=$BUILDPLATFORM --host=$RUNPLATFORM --with-curses --without-ssl --without-python CFLAGS="-I$(pwd)/winfix" LDFLAGS="-Wl,--as-needed -lws2_32" &&
- #--with-ssl=$MINGWPREFIX 
+ ./configure --prefix=$INSTALLPREFIX --build=$BUILDPLATFORM --host=$RUNPLATFORM --with-ssl=$MINGWPREFIX CFLAGS="-I$PWD/winfix $(if ${CC:-gcc} --help -v 2>/dev/null | grep -q "\-Wimplicit-int"; then echo "-Wno-error=implicit-int"; fi)" LDFLAGS="-Wl,--as-needed -lws2_32" &&
  echo "#define HAVE_SYSLOG_H 1" >> config.h &&
  # fix building DLLs
  sed -i.bak -e "s/\(allow_undefined=\)yes/\1no/" libtool &&
