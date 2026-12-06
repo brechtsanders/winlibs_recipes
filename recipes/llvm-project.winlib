@@ -1107,6 +1107,7 @@ patch -ulbf llvm/resources/windows_version_resource.rc << EOF
 +//      VALUE "ProductVersion", RC_PRODUCT_VERSION
 
 EOF
+#sed -i.bak -e "s?VALUE \"\(FileDescription\|InternalName\|OriginalFilename\|ProductName\|ProductVersion\|LegalCopyright\)?//&?" llvm/resources/windows_version_resource.rc
 # use resource file in llvm/cmake/modules/AddLLVM.cmake (version >= 23.1.2)
 patch -ulbf llvm/cmake/modules/AddLLVM.cmake << EOF
 @@ -475,3 +475,3 @@
@@ -1129,8 +1130,25 @@ EOF
 #+    if(MSVC OR CYGWIN)
 #       include(GNUInstallDirs) # For CMAKE_INSTALL_LIBDIR and friends.
 #EOF
+## fix llvm/cmake/config-ix.cmake (version >= 24)
+#patch -ulbf llvm/cmake/config-ix.cmake << EOF
+#@@ -216,3 +216,3 @@
+#     list(APPEND CMAKE_REQUIRED_LIBRARIES LibLZMA::LibLZMA)
+#-    check_symbol_exists(lzma_stream_buffer_decode lzma.h HAVE_LZMA)
+#+    set(HAVE_LZMA TRUE)
+#     cmake_pop_check_state()
+#EOF
+## fix llvm/cmake/modules/LLVMProcessSources.cmake (version >= 24)
+#patch -ulbf llvm/cmake/modules/LLVMProcessSources.cmake << EOF
+#@@ -121,3 +121,3 @@
+#           endif()
+#-          message(SEND_ERROR "Found erroneous configuration for source file \${fn_relative}
+#+          message(WARNING "Found erroneous configuration for source file \${fn_relative}
+# LLVM's build system enforces that all source files are added to a build target, \\
+#EOF
 # avoid z3 version detection issue (version >= 15.0.7)
 sed -i.bak -e "s/\(find_package(Z3 \)[0-9.]*/\1/" llvm/CMakeLists.txt
+#mkdir -p build_shared && touch build_shared/-llzma
 mkdir -p build_shared &&
  wl-showstatus configure &&
  #flang
@@ -1263,6 +1281,7 @@ mkdir -p build_shared &&
  #-DPython3_INCLUDE_DIRS:PATH=$MINGWPREFIX/share/python/include/python3.9 -DPython3_LIBRARIES:STRING="-L$MINGWPREFIX/share/python/lib -lpython3.9" \
  #-DHAVE_STEADY_CLOCK:BOOL=ON 
  #-DLLVM_ENABLE_LLD:BOOL=ON -DCLANG_DEFAULT_LINKER:STRING=lld 
+ #-DMLIR_ENABLE_EXECUTION_ENGINE:BOOL=OFF 
  # fix missing link libraries
  if ${CC:-gcc} --version|grep -q clang; then
   sed -i.bak -e "s/^\s*LINK_LIBRARIES\s*=.*$/& -pthread/" build_shared/build.ninja
