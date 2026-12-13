@@ -1,0 +1,66 @@
+export NAME="LZXa"
+export STATUS=
+export URL=https://github.com/amigazen/LZXa
+export BASENAME=alzx
+export DESCRIPTION="This is LZXa an open source LZX archiver - a clean-room reimplementation of Jonathan Forbes and Tomi Poutanen's LZX 1.21, with a portable C library and a command-line tool compatible with the original LZX syntax."
+export CATEGORY=compression
+export TYPE=library
+export VERSION=main
+export VERSIONDATE=20261213
+wl-showstatus --package-version
+export DEPENDENCIES=
+export OPTIONALDEPENDENCIES=
+export BUILDDEPENDENCIES=
+export OPTIONALBUILDDEPENDENCIES=
+export LICENSEFILE=LICENSE.md
+export LICENSETYPE=BSD
+export DOWNLOADURL="https://github.com/amigazen/LZXa/tags"
+export INSTALLPREFIX=$PWD/inst_$BASENAME-$VERSION
+export DOWNLOADSOURCEURL=https://github.com/amigazen/LZXa/archive/refs/heads/$VERSION.tar.gz
+wl-showstatus download
+wl-download -v -d $TARBALLDIR/$BASENAME $DOWNLOADSOURCEURL
+wl-wait4deps
+wl-showstatus extract
+tar xz --force-local -f $TARBALLDIR/$BASENAME/$VERSION.tar.gz
+cd $BASENAME-$VERSION
+# fix Source/cli/lzx_util.c (version >= main)
+patch -ulbf Source/cli/lzx_util.c << EOF
+@@ -14,6 +14,4 @@
+
+-#ifndef _WIN32
+ #include <sys/stat.h>
+ #include <unistd.h>
+-#endif
+
+@@ -204,3 +202,7 @@
+             *p = '\\0';
++#ifndef _WIN32
+             if (mkdir(buf, 0755) != 0) {
++#else
++            if (mkdir(buf) != 0) {
++#endif
+                 /* may already exist */
+@@ -210,3 +212,7 @@
+     }
++#ifndef _WIN32
+     if (mkdir(buf, 0755) != 0) {
++#else
++    if (mkdir(buf) != 0) {
++#endif
+         /* may already exist */
+EOF
+wl-showstatus build &&
+ make -CSource HOST=1 CC="${CC:-gcc}" AR="${AR:-ar}" &&
+ ( echo "EXPORTS" && ${NM:-nm} -f posix --defined-only -p Source/libalzx.a | sed -n -e "s/^_\{0,1\}\([^ ]*\) T .*$/\1/p; s/^_\{0,1\}\([^ ]*\) D .*$/\1 DATA/p" ) > Source/alzx.def &&
+ ${CC:-gcc} -shared -s -mwindows -def Source/alzx.def -o Source/alzx.dll Source/libalzx.a -Wl,--out-implib,Source/libalzx.dll.a &&
+ mv -f Source/lzx.exe Source/lzx.exe.bak &&
+ ${CC:-gcc} -s -o Source/lzx.exe $(sed -ne "s/^CLISRC = //p" Source/Makefile | sed -e "s?cli/?Source/&?g; s?\.c?\.o?g") Source/libalzx.dll.a &&
+ wl-showstatus install &&
+ mkdir -p $INSTALLPREFIX/include $INSTALLPREFIX/lib $INSTALLPREFIX/bin &&
+ cp -f Source/include/*.h $INSTALLPREFIX/include/ &&
+ cp -f Source/*.a Source/*.def $INSTALLPREFIX/lib/ &&
+ cp -f Source/*.{dll,exe} $INSTALLPREFIX/bin/ &&
+ wl-makepackage -c -d && wl-install -d $BASENAME-$VERSION && cd .. && wl-showstatus cleanup && rm -rf $BASENAME-$VERSION
+
+
+
